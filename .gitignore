@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+client/dist/
+client/node_modules/
+server/evals/results/
+*.log
+.DS_Store
