@@ -3,6 +3,13 @@ import { useEffect, useRef, useState } from 'react';
 const CITIES = ['Bengaluru', 'Mumbai', 'Delhi', 'Hyderabad', 'Chennai', 'Pune'];
 const DIETS = ['veg', 'jain', 'eggetarian', 'nonveg'];
 const ALLERGENS = ['peanut', 'tree_nut', 'dairy', 'gluten', 'soy', 'egg', 'shellfish'];
+const QUICK_PROMPTS = [
+  'Find spicy veg dishes under Rs 400',
+  'Show Jain-friendly options near me',
+  "I'm allergic to soy — check R001 menu",
+  'Order something nice',
+];
+const ACTIVE_ORDER_STATUSES = new Set(['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']);
 
 async function apiFetch(path, { method = 'GET', body, token } = {}) {
   const headers = {};
@@ -60,6 +67,16 @@ export default function App() {
     }
     loadWorkspace(token);
   }, [token]);
+
+  useEffect(() => {
+    if (!token || !orders.some((o) => ACTIVE_ORDER_STATUSES.has(o.status))) {
+      return;
+    }
+    const id = setInterval(() => {
+      refreshCommerce().catch(() => {});
+    }, 25000);
+    return () => clearInterval(id);
+  }, [token, orders]);
 
   async function loadWorkspace(activeToken) {
     try {
@@ -279,6 +296,16 @@ export default function App() {
     }
   }
 
+  async function handleClearCart() {
+    try {
+      const updated = await apiFetch('/api/cart', { method: 'DELETE', token });
+      setCart(updated);
+      setPreview(null);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   async function handleCancelOrder(orderId) {
     try {
       await apiFetch(`/api/orders/${orderId}/cancel`, { method: 'POST', token });
@@ -489,8 +516,22 @@ export default function App() {
           <div className="chat-messages">
             {messages.length === 0 && (
               <div className="msg assistant">
-                Hi! Ask me to find safe dishes in {user.city}, build a cart, or preview an order.
-                Try: &ldquo;Find a veg South Indian meal under Rs 500&rdquo;.
+                <div>
+                  Hi! Ask me to find safe dishes in {user.city}, build a cart, or preview an order.
+                </div>
+                <div className="chip-group" style={{ marginTop: 8 }}>
+                  {QUICK_PROMPTS.map((prompt) => (
+                    <button
+                      key={prompt}
+                      type="button"
+                      className="chip"
+                      disabled={busy}
+                      onClick={() => setInput(prompt)}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
@@ -625,11 +666,18 @@ export default function App() {
           <div className="card">
             <div className="row-between" style={{ marginBottom: 8 }}>
               <strong>Live Cart</strong>
-              {cart?.restaurant && (
-                <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-                  {cart.restaurant.name}
-                </span>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                {cart?.restaurant && (
+                  <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
+                    {cart.restaurant.name}
+                  </span>
+                )}
+                {cart?.items?.length > 0 && (
+                  <button type="button" className="btn btn-sm" onClick={handleClearCart}>
+                    Clear
+                  </button>
+                )}
+              </div>
             </div>
             {!cart?.items?.length ? (
               <div style={{ color: 'var(--muted)', fontSize: '0.9rem' }}>Your cart is empty.</div>
@@ -662,6 +710,11 @@ export default function App() {
                         +
                       </button>
                     </div>
+                  </div>
+                ))}
+                {cart.warnings?.map((w, i) => (
+                  <div key={i} className="pill red" style={{ marginBottom: 8 }}>
+                    {w}
                   </div>
                 ))}
                 <div className="row-between" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
