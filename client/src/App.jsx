@@ -27,6 +27,17 @@ async function apiFetch(path, { method = 'GET', body, token } = {}) {
   return data;
 }
 
+function renderMessageText(text) {
+  if (!text) return null;
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+      <strong key={idx}>{part.slice(2, -2)}</strong>
+    ) : (
+      part
+    )
+  );
+}
+
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('tg_token') || '');
   const [user, setUser] = useState(null);
@@ -537,7 +548,7 @@ export default function App() {
 
             {messages.map((m, idx) => (
               <div key={idx} className={`msg ${m.role}`}>
-                <div>{m.text}</div>
+                <div>{m.role === 'assistant' ? renderMessageText(m.text) : m.text}</div>
                 {m.toolCalls?.length > 0 && (
                   <div className="trace-list">
                     {m.toolCalls.map((tc, i) => (

@@ -83,8 +83,14 @@ export async function searchRestaurants(user, filters = {}, extraAllergens = [],
   if (filters.max_price !== undefined) {
     dishQuery.price = { $lte: Number(filters.max_price) };
   }
-  if (filters.max_spice !== undefined) {
-    dishQuery.spice_level = { $lte: Number(filters.max_spice) };
+  if (filters.min_spice !== undefined || filters.max_spice !== undefined) {
+    dishQuery.spice_level = {};
+    if (filters.min_spice !== undefined) {
+      dishQuery.spice_level.$gte = Number(filters.min_spice);
+    }
+    if (filters.max_spice !== undefined) {
+      dishQuery.spice_level.$lte = Number(filters.max_spice);
+    }
   }
 
   const allDishes = await Dish.find(dishQuery).lean();

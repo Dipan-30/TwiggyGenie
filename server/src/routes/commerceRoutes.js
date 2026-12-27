@@ -36,6 +36,7 @@ commerceRouter.get(
       price_band: req.query.price_band !== undefined ? Number(req.query.price_band) : undefined,
       min_rating: req.query.min_rating !== undefined ? Number(req.query.min_rating) : undefined,
       max_eta: req.query.max_eta !== undefined ? Number(req.query.max_eta) : undefined,
+      min_spice: req.query.min_spice !== undefined ? Number(req.query.min_spice) : undefined,
       max_spice: req.query.max_spice !== undefined ? Number(req.query.max_spice) : undefined,
       text: req.query.text,
       limit: req.query.limit !== undefined ? Number(req.query.limit) : undefined,

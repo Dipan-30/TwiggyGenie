@@ -151,7 +151,7 @@ export function createMcpServer(user, { extraAllergens = [] } = {}) {
     'search_restaurants',
     {
       description:
-        'Search restaurants and dishes in the user city with optional filters (cuisine, veg, max_price, price_band, min_rating, max_eta, max_spice, text). Marks dishes blocked by user diet or allergens.',
+        'Search restaurants and dishes in the user city with optional filters (cuisine, veg, max_price, price_band, min_rating, max_eta, min_spice for spicy e.g. 3-5, max_spice for mild e.g. 0-2, text). Marks dishes blocked by user diet or allergens.',
       inputSchema: {
         cuisine: z.string().optional(),
         veg: z.boolean().optional(),
@@ -159,6 +159,7 @@ export function createMcpServer(user, { extraAllergens = [] } = {}) {
         price_band: z.number().int().min(1).max(4).optional(),
         min_rating: z.number().min(0).max(5).optional(),
         max_eta: z.number().positive().optional(),
+        min_spice: z.number().int().min(0).max(5).optional(),
         max_spice: z.number().int().min(0).max(5).optional(),
         text: z.string().optional(),
         limit: z.number().int().min(1).max(25).optional(),
