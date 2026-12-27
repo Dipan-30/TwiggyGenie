@@ -317,6 +317,20 @@ export default function App() {
     }
   }
 
+  async function handlePreviewOrder() {
+    if (!cart?.items?.length || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const data = await apiFetch('/api/orders/preview', { method: 'POST', token, body: {} });
+      setPreview(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleCancelOrder(orderId) {
     try {
       await apiFetch(`/api/orders/${orderId}/cancel`, { method: 'POST', token });
@@ -729,8 +743,20 @@ export default function App() {
                   </div>
                 ))}
                 <div className="row-between" style={{ borderTop: '1px solid var(--border)', paddingTop: 8 }}>
-                  <strong>Total: Rs {cart.total}</strong>
-                  <span>ETA: {cart.eta_minutes} mins</span>
+                  <div>
+                    <strong>Total: Rs {cart.total}</strong>
+                    <div style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+                      ETA: {cart.eta_minutes} mins
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    disabled={busy}
+                    onClick={handlePreviewOrder}
+                  >
+                    {preview ? 'Refresh Preview' : 'Preview Order'}
+                  </button>
                 </div>
               </>
             )}
