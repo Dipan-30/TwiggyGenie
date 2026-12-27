@@ -288,6 +288,21 @@ export default function App() {
     }
   }
 
+  async function handleResetChat() {
+    if (busy) return;
+    setError('');
+    try {
+      const session = await apiFetch('/api/chat/reset', { method: 'POST', token });
+      setMessages(session.messages || []);
+      setSessionAllergens(session.sessionAllergens || []);
+      setPreview(session.latestPreview || null);
+      setLiveTrace([]);
+      await refreshCommerce();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   function toggleAllergen(item) {
     setAllergens((prev) =>
       prev.includes(item) ? prev.filter((a) => a !== item) : [...prev, item]
@@ -453,7 +468,17 @@ export default function App() {
       <main className="workspace">
         <section className={`card chat-card ${mobileTab !== 'chat' ? 'mobile-hidden' : ''}`}>
           <div className="row-between" style={{ marginBottom: 8 }}>
-            <strong>Genie Chat</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong>Genie Chat</strong>
+              <button
+                type="button"
+                className="btn btn-sm"
+                disabled={busy}
+                onClick={handleResetChat}
+              >
+                New chat
+              </button>
+            </div>
             <span style={{ fontSize: '0.8rem', color: 'var(--muted)' }}>
               Delivering to: {user.address?.text}
             </span>

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth.js';
+import { AgentSession } from '../models/index.js';
 import { searchRestaurants, getMenu } from '../services/restaurantService.js';
 import { viewCart, addToCart, clearCart } from '../services/cartService.js';
 import {
@@ -14,6 +15,14 @@ export const commerceRouter = Router();
 
 const asyncHandler = (fn) => (req, res, next) =>
   Promise.resolve(fn(req, res, next)).catch(next);
+
+async function getSessionAllergens(userId) {
+  const session = await AgentSession.findOne({ userId })
+    .sort({ updatedAt: -1 })
+    .select('sessionAllergens')
+    .lean();
+  return session?.sessionAllergens || [];
+}
 
 commerceRouter.use(requireAuth);
 
@@ -31,7 +40,8 @@ commerceRouter.get(
       text: req.query.text,
       limit: req.query.limit !== undefined ? Number(req.query.limit) : undefined,
     };
-    const result = await searchRestaurants(req.user, filters);
+    const extraAllergens = await getSessionAllergens(req.userId);
+    const result = await searchRestaurants(req.user, filters, extraAllergens);
     res.json(result);
   })
 );
@@ -39,7 +49,8 @@ commerceRouter.get(
 commerceRouter.get(
   '/restaurants/:id/menu',
   asyncHandler(async (req, res) => {
-    const result = await getMenu(req.user, req.params.id);
+    const extraAllergens = await getSessionAllergens(req.userId);
+    const result = await getMenu(req.user, req.params.id, extraAllergens);
     res.json(result);
   })
 );
@@ -47,7 +58,8 @@ commerceRouter.get(
 commerceRouter.get(
   '/cart',
   asyncHandler(async (req, res) => {
-    const cart = await viewCart(req.user);
+    const extraAllergens = await getSessionAllergens(req.userId);
+    const cart = await viewCart(req.user, extraAllergens);
     res.json(cart);
   })
 );
@@ -56,7 +68,8 @@ commerceRouter.post(
   '/cart/items',
   asyncHandler(async (req, res) => {
     const { dish_id: dishId, quantity } = req.body || {};
-    const cart = await addToCart(req.user, dishId, quantity);
+    const extraAllergens = await getSessionAllergens(req.userId);
+    const cart = await addToCart(req.user, dishId, quantity, extraAllergens);
     res.json(cart);
   })
 );
@@ -72,8 +85,10 @@ commerceRouter.delete(
 commerceRouter.post(
   '/orders/preview',
   asyncHandler(async (req, res) => {
+    const extraAllergens = await getSessionAllergens(req.userId);
     const preview = await previewOrder(req.user, {
       maxTotal: req.body?.max_total,
+      extraAllergens,
     });
     res.json(preview);
   })
@@ -90,7 +105,8 @@ commerceRouter.get(
 commerceRouter.post(
   '/orders',
   asyncHandler(async (req, res) => {
-    const order = await placeOrder(req.user, req.body?.confirmation_id);
+    const extraAllergens = await getSessionAllergens(req.userId);
+    const order = await placeOrder(req.user, req.body?.confirmation_id, { extraAllergens });
     res.status(201).json(order);
   })
 );

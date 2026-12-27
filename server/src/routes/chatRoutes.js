@@ -6,6 +6,7 @@ import {
   runAgentTurn,
   confirmOrderViaMcp,
 } from '../agent/genieAgent.js';
+import { env } from '../config/env.js';
 import { ServiceError } from '../services/errors.js';
 
 export const chatRouter = Router();
@@ -13,7 +14,8 @@ export const chatRouter = Router();
 chatRouter.use(requireAuth);
 
 function getBaseUrl(req) {
-  return `${req.protocol}://${req.get('host')}`;
+  const port = req.socket?.localPort || env.port;
+  return `http://127.0.0.1:${port}`;
 }
 
 function sendSse(res, event, data) {

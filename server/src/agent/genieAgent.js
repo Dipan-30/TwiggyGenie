@@ -249,17 +249,18 @@ export async function runAgentTurn({
 
   // Clear "yes" to latest preview executes place_order server-side (model never gets place_order).
   if (session.latestPreview?.confirmation_id && isClearConfirmation(message)) {
+    const pendingId = session.latestPreview.confirmation_id;
     const confirmResult = await confirmOrderViaMcp({
       user,
       authToken,
       baseUrl,
-      confirmationId: session.latestPreview.confirmation_id,
+      confirmationId: pendingId,
       emit,
     });
     return {
       reply: confirmResult.reply,
       toolCalls: [
-        { name: 'place_order', args: { confirmation_id: session.latestPreview?.confirmation_id || '' } },
+        { name: 'place_order', args: { confirmation_id: pendingId } },
       ],
       preview: confirmResult.preview,
       order: confirmResult.order,
